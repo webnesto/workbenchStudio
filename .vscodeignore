@@ -5,6 +5,7 @@
 .claude/**
 src/**
 build/**
+tools/**
 .gitignore
 .yarnrc
 **/tsconfig.json
