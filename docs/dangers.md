@@ -51,7 +51,7 @@ This blends only the four section shells via `color-mix`. Doesn't touch list row
 
 **What neither path solves:**
 
-- **Terminal canvas** — xterm.js paints pixels into a canvas. CSS overrides on the canvas don't repaint already-rendered text. Set `terminal.background: "#0000"` via Path A and *new* output will be transparent, but the canvas is still an opaque-pixel grid.
+- **Terminal background** — xterm.js paints the terminal background itself, from its theme, so no CSS here reaches it. It can still be made transparent with two VS Code settings: `terminal.integrated.enableImages: true` plus an alpha `terminal.background` (e.g. `"#00000000"`) in `workbench.colorCustomizations`. Both are required. See [README → Transparent terminal](../README.md#transparent-terminal).
 - **Hardcoded webview backgrounds** — if Claude Code chat or Copilot Chat hardcoded `background: white` instead of consuming a theme token, that's unreachable. Iframe wall.
 - **Theme color calibration** — VSCode's hover/selection highlights are designed to overlay solid surfaces. On a busy image they may disappear or look wrong. Not a bug — a design choice you're now responsible for.
 
@@ -179,7 +179,9 @@ Affects developers extending the schema, not end users.
 
 ## Workbench Studio doesn't pierce webviews
 
-Claude Code chat, GitHub Copilot Chat, terminal, and any other webview-based panels are cross-origin iframes. Workbench Studio's CSS injection applies to the workbench shell but can't reach into webview content. No amount of `workbenchStudio.typography.*` configuration will change a chat panel's code-block font — that has to come from the panel's own extension.
+Claude Code chat, GitHub Copilot Chat, and any other webview-based panels are cross-origin iframes. Workbench Studio's CSS injection applies to the workbench shell but can't reach into webview content. No amount of `workbenchStudio.typography.*` configuration will change a chat panel's code-block font — that has to come from the panel's own extension.
+
+The integrated terminal is *not* a webview. It's xterm.js in the main workbench DOM. Its text is drawn by xterm itself, so terminal fonts come from `terminal.integrated.fontFamily` / `fontSize` / `lineHeight`, not from `workbenchStudio.typography.*`.
 
 For Claude Code specifically: `chat.editor.fontFamily` is a VSCode setting (undocumented at time of writing) that the chat editor honors after a restart. Letter-spacing isn't customizable from outside.
 

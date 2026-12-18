@@ -68,16 +68,34 @@ Full reference docs live in [`docs/`](docs/). Open from inside VSCode via `> Wor
 
 Backgrounds update live (~1.5s after settings.json save). Typography and `workbenchStudio.enabled` need Apply-and-Reload — the extension will prompt.
 
+## Transparent terminal
+
+The integrated terminal paints its own opaque background over the panel (and editor-area) background image. To let the image show through, set both of these VS Code settings:
+
+```jsonc
+{
+  "terminal.integrated.enableImages": true,
+  "workbench.colorCustomizations": {
+    "terminal.background": "#00000000" // fully clear; use e.g. "#1e1e1e80" for 50%
+  }
+}
+```
+
+- **Both are required.** VS Code turns on xterm's `allowTransparency` only when `terminal.integrated.enableImages` is on. Without it, xterm makes `terminal.background` opaque and ignores the alpha.
+- **Side effect:** `enableImages` also turns on inline image support (sixel and iTerm) in the terminal.
+- Works for panel terminals and editor-area terminals. Takes effect as soon as settings are saved; no reload needed.
+- No Workbench Studio setting is involved. This is plain VS Code configuration.
+
 ## Commands
 
-| Command                                            | Title                                                  |
-|----------------------------------------------------|--------------------------------------------------------|
-| `extension.workbenchStudio.install`                | Workbench Studio: Enable and apply Workbench Studio    |
-| `extension.workbenchStudio.disable`                | Workbench Studio: Disable Workbench Studio             |
-| `extension.workbenchStudio.uninstall`              | Workbench Studio: Uninstall the extension              |
-| `extension.workbenchStudio.info`                   | Workbench Studio: Welcome                              |
-| `extension.workbenchStudio.openDocs`               | Workbench Studio: Open Documentation                   |
-| `extension.workbenchStudio.previewPatch`           | Workbench Studio: [Dev] Preview Patch                  |
+| Command                                  | Title                                               |
+| ---------------------------------------- | --------------------------------------------------- |
+| `extension.workbenchStudio.install`      | Workbench Studio: Enable and apply Workbench Studio |
+| `extension.workbenchStudio.disable`      | Workbench Studio: Disable Workbench Studio          |
+| `extension.workbenchStudio.uninstall`    | Workbench Studio: Uninstall the extension           |
+| `extension.workbenchStudio.info`         | Workbench Studio: Welcome                           |
+| `extension.workbenchStudio.openDocs`     | Workbench Studio: Open Documentation                |
+| `extension.workbenchStudio.previewPatch` | Workbench Studio: [Dev] Preview Patch               |
 
 ## Architecture sketch
 

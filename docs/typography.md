@@ -115,6 +115,8 @@ In either case, settings changes require Apply-and-Reload — see [Why settings 
 
 ## Webview limitation
 
-VSCode webview iframes (Claude Code chat, Copilot Chat, terminal, embedded HTML panels) are **cross-origin** — parent CSS/JS cannot pierce them. Workbench-studio's font overrides apply to the workbench shell but not to anything inside a webview. To style fonts inside a chat panel, that has to come from the panel's own extension.
+VSCode webview iframes (Claude Code chat, Copilot Chat, embedded HTML panels) are **cross-origin** — parent CSS/JS cannot pierce them. Workbench-studio's font overrides apply to the workbench shell but not to anything inside a webview. To style fonts inside a chat panel, that has to come from the panel's own extension.
+
+The integrated terminal isn't a webview, but xterm.js draws its text itself. Use VS Code's `terminal.integrated.fontFamily` / `fontSize` / `lineHeight` for terminal fonts.
 
 For Claude Code chat code-block fonts: `chat.editor.fontFamily` is a (largely undocumented) VSCode setting that the editor honors after a restart. `letter-spacing` on those blocks isn't currently customizable.

@@ -63,7 +63,8 @@ The value is applied verbatim into a managed `<style>` tag in the document head.
 
 ## What it can't do
 
-- Reach into webview iframes (Claude Code chat, terminal, Copilot Chat, etc.) — cross-origin wall, same as all workbench-studio CSS. See [Typography → Webview limitation](typography.md#webview-limitation).
+- Reach into webview iframes (Claude Code chat, Copilot Chat, etc.) — cross-origin wall, same as all workbench-studio CSS. See [Typography → Webview limitation](typography.md#webview-limitation).
+- Restyle terminal text or the terminal background. The terminal is in the main DOM, but xterm.js draws both itself. Use `terminal.integrated.*` settings for terminal fonts. For a transparent background, see [README → Transparent terminal](../README.md#transparent-terminal).
 - Override settings that are baked into VSCode's compiled JS (editor render, keybindings, etc.).
 
 ## Relationship to typed modules
