@@ -1,10 +1,23 @@
 import { STATE_CSS_PATH } from '../../utils/constants';
 
+/**
+ * Class of the child element the loader injects into each part section to
+ * paint its image on. Parts can't use ::after: VS Code 1.148 Modern UI owns
+ * ::before/::after on .pane-composite-part (connected-tab corner pieces) with
+ * higher-specificity geometry that pushes our pseudo outside the part.
+ */
+export const BG_LAYER_CLASS = 'wbs-bg-layer';
+
 export interface SectionMeta {
     /** Attribute flipped on <html> to rotate; gates each image's static rule. */
     idxAttr: string;
-    /** The section's ::after pseudo selector. */
+    /**
+     * Selector of the box the image paints on: `body::after` for fullscreen,
+     * the injected BG_LAYER_CLASS child for the part sections.
+     */
     afterSelector: string;
+    /** Element the loader injects the BG_LAYER_CLASS child into, or '' (fullscreen). */
+    layerHost: string;
     /** z-index when the image is in front (useFront). Behind is always -1. */
     frontZ: number;
     /** Opacity default when useFront:false and no explicit per-section opacity. */
@@ -26,27 +39,31 @@ export const SECTION_META: Record<string, SectionMeta> = {
     fullscreen: {
         idxAttr: 'data-wbs-fs-idx',
         afterSelector: 'body::after',
+        layerHost: '',
         frontZ: 1000,
         backOpacityDefault: 0.1,
         surfaceOpacityVar: ''
     },
     sidebar: {
         idxAttr: 'data-wbs-sb-idx',
-        afterSelector: '.split-view-view > .part.sidebar::after',
+        afterSelector: `.split-view-view > .part.sidebar > .${BG_LAYER_CLASS}`,
+        layerHost: '.split-view-view > .part.sidebar',
         frontZ: 99,
         backOpacityDefault: 1,
         surfaceOpacityVar: '--bg-surface-sidebar-opacity'
     },
     panel: {
         idxAttr: 'data-wbs-pn-idx',
-        afterSelector: '.split-view-view > .part.panel::after',
+        afterSelector: `.split-view-view > .part.panel > .${BG_LAYER_CLASS}`,
+        layerHost: '.split-view-view > .part.panel',
         frontZ: 99,
         backOpacityDefault: 1,
         surfaceOpacityVar: '--bg-surface-panel-opacity'
     },
     auxiliarybar: {
         idxAttr: 'data-wbs-ax-idx',
-        afterSelector: '.split-view-view > .part.auxiliarybar::after',
+        afterSelector: `.split-view-view > .part.auxiliarybar > .${BG_LAYER_CLASS}`,
+        layerHost: '.split-view-view > .part.auxiliarybar',
         frontZ: 99,
         backOpacityDefault: 1,
         surfaceOpacityVar: '--bg-surface-auxiliarybar-opacity'
@@ -62,15 +79,16 @@ export const SECTION_META: Record<string, SectionMeta> = {
  *
  * The renderer flips the single index attribute on <html> to rotate — no image
  * data flows through the (capped) --bg-state-b64 property. Unlike the editor
- * these sections are single-surface, so there's no element-tagging and no
- * MutationObserver; the ::after target is stable and the attribute lives on
- * :root. Per-image styles are fully resolved here (section defaults overlaid
- * with per-image overrides) so the loader sets nothing per tick.
+ * these sections are single-surface, so there's no per-image element-tagging;
+ * the attribute lives on :root. (Part sections do keep one injected layer
+ * element alive via a MutationObserver — see BG_LAYER_CLASS.) Per-image styles
+ * are fully resolved here (section defaults overlaid with per-image overrides)
+ * so the loader sets nothing per tick.
  *
  * @param cfg         section config slice (images, styles, useFront, opacity, size, position, blendMode)
  * @param wsSelector  workspace gate, e.g. `:root[data-wbs-ws="abc"]`
  * @param idxAttr     rotation-index attribute, e.g. `data-wbs-sb-idx`
- * @param afterSelector  the section's ::after selector
+ * @param afterSelector  the box the section's image paints on
  */
 export function buildSectionImageRules(
     cfg: {
@@ -163,6 +181,7 @@ export function buildSectionLoaderScript(opts: {
     const meta = SECTION_META[sectionName];
     const idxAttr = meta ? meta.idxAttr : `data-wbs-${sectionName}-idx`;
     const surfaceOpacityVar = meta ? meta.surfaceOpacityVar : '';
+    const layerHost = meta ? meta.layerHost : '';
     const stateUrl = 'vscode-file://vscode-app' + STATE_CSS_PATH;
 
     return `
@@ -173,6 +192,8 @@ try {
     const IDX_ATTR = ${JSON.stringify(idxAttr)};
     const CSS_VAR_SURFACE_OPACITY = ${JSON.stringify(surfaceOpacityVar)};
     const STATE_LINK_ID = ${JSON.stringify(`background-${sectionName}-state-link`)};
+    const LAYER_HOST_SEL = ${JSON.stringify(layerHost)};
+    const LAYER_CLASS = ${JSON.stringify(BG_LAYER_CLASS)};
 
     let rotationTimer = null;
     let pollTimer = null;
@@ -180,6 +201,43 @@ try {
     let offset = 0;
     let count = 0;
     let lastKnobsSerialized = null;
+    let layerObserver = null;
+    let layerRafPending = false;
+
+    // Part sections paint on an injected child layer, not ::after (VS Code
+    // 1.148 Modern UI owns ::before/::after on .pane-composite-part). Appended
+    // last so VS Code's .title:first-child rules still match. Idempotent: our
+    // own append re-fires the observer, which then finds the layer and no-ops.
+    function ensureLayer() {
+        const hosts = document.querySelectorAll(LAYER_HOST_SEL);
+        for (let i = 0; i < hosts.length; i++) {
+            if (hosts[i].querySelector(':scope > .' + LAYER_CLASS)) continue;
+            const layer = document.createElement('div');
+            layer.className = LAYER_CLASS;
+            hosts[i].appendChild(layer);
+        }
+    }
+
+    function scheduleEnsureLayer() {
+        if (layerRafPending) return;
+        layerRafPending = true;
+        requestAnimationFrame(function () {
+            layerRafPending = false;
+            ensureLayer();
+        });
+    }
+
+    // Observe body, not the part: parts are built async during workbench boot
+    // (and could be rebuilt), so the host may not exist yet. rAF-throttled like
+    // the editor loader's observer.
+    function ensureLayerObserver() {
+        if (!LAYER_HOST_SEL || layerObserver) return;
+        const root = document.body || document.documentElement;
+        if (!root) return;
+        layerObserver = new MutationObserver(scheduleEnsureLayer);
+        layerObserver.observe(root, { childList: true, subtree: true });
+        ensureLayer();
+    }
 
     // Deterministic djb2 hash — MUST stay byte-identical to wsAttrHash() in
     // editor.ts so the workspace gate on the emitted rules matches the
@@ -239,6 +297,8 @@ try {
             document.documentElement.removeAttribute(IDX_ATTR);
             return;
         }
+
+        ensureLayerObserver();
 
         const interval = (knobs && knobs.interval) || 0;
         const random = !!(knobs && knobs.random);

@@ -1,35 +1,12 @@
 import { css } from '../../core/patches/base';
 import { ThemePatchGenerator } from '../../core/patches/theme';
 import { FullscreenPatchGenerator, FullscreenPatchGeneratorConfig } from './fullscreen';
-import { buildSectionLoaderScript } from './section-loader';
+import { BG_LAYER_CLASS, buildSectionLoaderScript } from './section-loader';
 
 export class AuxiliarybarPatchGeneratorConfig extends FullscreenPatchGeneratorConfig {}
 
 export class AuxiliarybarPatchGenerator extends FullscreenPatchGenerator<AuxiliarybarPatchGeneratorConfig> {
     protected cssvariable = '--background-auxiliarybar-img';
-
-    protected getStyle(): string {
-        const { size, position, opacity } = this.curConfig;
-
-        return css`
-            .split-view-view > .part.auxiliarybar::after {
-                content: '';
-                position: absolute;
-                width: 100%;
-                height: 100%;
-                top: 0;
-                left: 0;
-                background-position: ${position};
-                background-repeat: no-repeat;
-                background-size: ${size};
-                pointer-events: none;
-                opacity: ${opacity};
-                transition: 1s;
-                mix-blend-mode: var(${ThemePatchGenerator.cssMixBlendMode});
-                background-image: var(${this.cssvariable});
-            }
-        `;
-    }
 }
 
 /**
@@ -39,17 +16,23 @@ export class WorkspaceAwareAuxiliarybarPatchGenerator extends AuxiliarybarPatchG
     protected imageRequired = false;
 
     protected getStyle(): string {
+        // Surface opacity. The part id lifts specificity above VS Code 1.148
+        // Modern UI's !important fills on the part (0,4,0) and its pane cards
+        // (up to 0,5,0). Pane rules are .modern-ui-scoped like VS Code's own.
+        // VS Code paints the auxbar with sideBar.background — there is no
+        // auxiliaryBar.background token, so var() on it made this invalid.
         return css`
-            .split-view-view > .part.auxiliarybar,
-            .split-view-view > .part.auxiliarybar > .content {
+            .split-view-view > #workbench\\.parts\\.auxiliarybar,
+            .split-view-view > #workbench\\.parts\\.auxiliarybar > .content,
+            .modern-ui #workbench\\.parts\\.auxiliarybar .monaco-pane-view .pane,
+            .modern-ui #workbench\\.parts\\.auxiliarybar .monaco-pane-view .pane > .pane-header {
                 background-color: color-mix(
                     in srgb,
-                    var(--vscode-auxiliaryBar-background) calc(var(--bg-surface-auxiliarybar-opacity, 1) * 100%),
+                    var(--vscode-sideBar-background) calc(var(--bg-surface-auxiliarybar-opacity, 1) * 100%),
                     transparent
                 ) !important;
             }
-            .split-view-view > .part.auxiliarybar::after {
-                content: '';
+            .split-view-view > .part.auxiliarybar > .${BG_LAYER_CLASS} {
                 position: absolute;
                 width: 100%;
                 height: 100%;

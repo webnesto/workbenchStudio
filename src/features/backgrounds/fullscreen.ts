@@ -48,9 +48,10 @@ export class FullscreenPatchGeneratorConfig {
  * compiled directly into workbench.desktop.main.js. Settings changes require
  * Apply-and-Reload to regenerate the patch.
  *
- * Used as the parent for sidebar/panel/auxiliarybar (they keep this V1 behavior).
- * The actual fullscreen extension point uses WorkspaceAwareFullscreenPatchGenerator
- * below, which overrides getStyle/getScript with a workspace-aware runtime loader.
+ * Also the base of Sidebar/Panel/AuxiliarybarPatchGenerator, which Studio.ts
+ * instantiates only to normalize image config. Every patched section uses a
+ * WorkspaceAware* subclass that overrides getStyle/getScript with the runtime
+ * loader (fullscreen: WorkspaceAwareFullscreenPatchGenerator below).
  */
 export class FullscreenPatchGenerator<T extends FullscreenPatchGeneratorConfig> extends AbsPatchGenerator<T> {
     protected cssvariable = '--background-fullscreen-img';
@@ -149,9 +150,6 @@ setNextImg();
  *   network-level error (no CSP report).
  * - <link> from the extension's install dir: works. (Empirically verified.)
  * - <img> from user-home paths: works, but we can't read content from images.
- *
- * Sidebar/Panel/Auxiliarybar inherit from FullscreenPatchGenerator (above),
- * NOT from this class — they keep the V1 baked-rotation behavior.
  */
 export class WorkspaceAwareFullscreenPatchGenerator extends FullscreenPatchGenerator<FullscreenPatchGeneratorConfig> {
     // Always emit the scaffold + watcher; images may arrive later via state file.
