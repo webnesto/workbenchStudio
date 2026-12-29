@@ -201,6 +201,42 @@ export function derive(palette: IPalette, rules: IPaletteRules): IDerived {
     return { colors, textMateRules };
 }
 
+/** Workbench areas the Studio themes leave clear: images and `opacity` tints show there instead. */
+const CLEAR_AREAS = [
+    'activityBar.background',
+    'editorGroupHeader.noTabsBackground',
+    'editorGroupHeader.tabsBorder',
+    'editorGutter.background',
+    // Modern UI only takes a theme's active tab color from this one, not tab.activeBackground.
+    'modernEditorTab.activeBackground',
+    'panel.background',
+    'statusBar.background',
+    'surface.background',
+    'tab.activeBackground',
+    'tab.inactiveBackground',
+    'terminal.background',
+    'tree.tableOddRowsBackground'
+];
+
+/**
+ * The see-through part of every Studio theme.
+ *
+ * `sideBar.background` is never fully clear: Claude's panel is filled with it and
+ * masks its collapsed boxes with it, so their text is only as visible as this
+ * color is solid. `editor.background` stays solid on light surfaces, where
+ * Claude's popups are built from it.
+ */
+export function seeThroughColors(surfaceHex: string): Record<string, string> {
+    const surface = parseHex(surfaceHex, 'surface');
+    const isLight = extremeFor(surface) === BLACK;
+    return {
+        ...Object.fromEntries(CLEAR_AREAS.map(key => [key, toHex(BLACK, 0)])),
+        'sideBar.background': toHex(surface, isLight ? 0.85 : 0.275),
+        // Clear, but VS Code paints the window behind everything in its solid form.
+        ...(isLight ? {} : { 'editor.background': '#1b1b1b00' })
+    };
+}
+
 /** #part id per user-facing area name. The terminal lives in the bottom panel. */
 const PART_IDS = { sidebar: 'sidebar', auxiliarybar: 'auxiliarybar', terminal: 'panel' } as const;
 

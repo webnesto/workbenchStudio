@@ -2,7 +2,7 @@ import vscode, { ConfigurationTarget, l10n } from 'vscode';
 
 import { CONFIG_NAMESPACE, PALETTE_KEY, PALETTE_STAMP_KEY } from '../../utils/constants';
 import { effectivePalette, studioTheme } from './active';
-import { derive, IDerived, IPalette } from './derive';
+import { derive, IDerived, IPalette, seeThroughColors } from './derive';
 import { mergeManaged } from './managed';
 import { RULES } from './rules';
 import { findAccent, recolorTheme, secondAccentColors } from './swap';
@@ -22,6 +22,8 @@ function recolor(own: IPalette): IDerived {
     if (known && !known.base) {
         const wanted = derive(full, RULES);
         const theme = derive(known, RULES);
+        Object.assign(wanted.colors, seeThroughColors(full.surface!));
+        Object.assign(theme.colors, seeThroughColors(known.surface));
         const themeRules = new Map(theme.textMateRules.map(r => [r.scope, r]));
         return {
             colors: Object.fromEntries(

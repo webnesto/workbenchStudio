@@ -2,7 +2,18 @@
  * Recoloring a finished theme: swap its accent wherever it appears and leave
  * every other color alone. Pure, like derive.ts.
  */
-import { derive, extremeFor, IDerived, IPalette, IPaletteRules, mixRgb, parseHex, readable, rgbHex } from './derive';
+import {
+    derive,
+    extremeFor,
+    IDerived,
+    IPalette,
+    IPaletteRules,
+    mixRgb,
+    parseHex,
+    readable,
+    rgbHex,
+    seeThroughColors
+} from './derive';
 
 export interface ITokenRule {
     scope?: string | string[];
@@ -116,6 +127,10 @@ export function recolorTheme(
     const colors: Record<string, string> = {};
     if (own.surface) {
         const derived = derive(full, rules).colors;
+        // Areas this theme leaves see-through stay that way; a solid theme stays solid.
+        for (const [key, value] of Object.entries(seeThroughColors(own.surface))) {
+            if (normalize(theme.colors[key])?.length === 9) derived[key] = value;
+        }
         for (const [key, value] of Object.entries(derived)) {
             const current = normalize(theme.colors[key]);
             if (!current || !isAccent(current)) colors[key] = value;

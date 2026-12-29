@@ -1,6 +1,6 @@
 # Themes and palettes
 
-Workbench Studio ships ten themes. Dark: Studio Dark, Ember, Ocean, Forest, Rose, Neon. Light: Studio Light, Paper, Sky, Meadow. Studio Dark is Catppuccin Mocha with hand-picked strips and markdown headings. The others are each generated from three colors:
+Workbench Studio ships ten themes. Dark: Studio Dark, Ember, Ocean, Forest, Rose, Neon. Light: Studio Light, Paper, Sky, Meadow. Studio Dark is Catppuccin Mocha with hand-picked strips and markdown headings. The others are each generated from three colors, and all ten leave the workbench areas see-through (below):
 
 - `surface`: backgrounds and borders. Text is derived from it for contrast.
 - `accent`: focus, active tab, buttons, links, keywords.
@@ -22,7 +22,18 @@ Error, warning, git, terminal and the remaining code colors keep their usual hue
 
 This is the tint of each area's background, in the surface color. Background images keep their own opacity. `terminal` covers the whole bottom panel.
 
-The tint only shows if VSCode's own area colors are out of the way, so set `editor.background`, `sideBar.background`, `panel.background` and `terminal.background` to `#00000000` in `workbench.colorCustomizations`.
+The tint and images only show where VSCode's own area colors are out of the way. The Studio themes take care of that, with two exceptions that keep Claude Code's panel readable: `sideBar.background` is never fully clear (Claude masks its collapsed boxes with it), and light themes keep `editor.background` solid (Claude's popups are built from it).
+
+VSCode ignores two tab colors when they come from a theme, so set them yourself for a fully clear tab strip:
+
+```jsonc
+"workbench.colorCustomizations": {
+  "editorGroupHeader.tabsBorder": "#00000000",
+  "tab.inactiveBackground": "#00000000"
+}
+```
+
+With another publisher's theme, also set `editor.background`, `panel.background`, `terminal.background`, `activityBar.background` and `statusBar.background` to `#00000000`, and give `sideBar.background` a low opacity.
 
 ## Recolor one workspace
 
@@ -44,7 +55,7 @@ VSCode has no API for calculated colors, so the ones that differ from the theme 
 2. Run `npm run themes`. It fails if any text falls below 4.5:1 contrast on its background.
 3. Package and install the new version.
 
-What each color derives from is in `src/features/palette/rules.ts`.
+What each color derives from is in `src/features/palette/rules.ts`. The see-through areas are in `seeThroughColors` in `derive.ts`.
 
 ## Custom CSS
 

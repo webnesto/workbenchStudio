@@ -1,3 +1,8 @@
+## v0.6.0 (2026/12/29)
+
+- feat: the Studio themes leave the workbench areas see-through themselves, so images and `palette.opacity` tints show without `workbench.colorCustomizations`
+- feat: choosing a new surface color keeps see-through areas see-through; solid themes stay solid
+
 ## v0.5.1 (2026/12/28)
 
 - feat: a workspace's second accent colors the status bar, activity bar, panel tabs, breadcrumbs and section headers, on any theme

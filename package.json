@@ -2,7 +2,7 @@
   "name": "workbench-studio",
   "displayName": "Workbench Studio",
   "description": "VSCode design customizations: workspace-aware backgrounds, typography overrides, and more. Forked from shalldie/vscode-background.",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "scripts": {
     "vscode:prepublish": "npm run themes",
     "vscode:uninstall": "node ./out/uninstall",

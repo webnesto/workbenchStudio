@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { derive } = require('../out/features/palette/derive.js');
+const { derive, seeThroughColors } = require('../out/features/palette/derive.js');
 const { PALETTES } = require('../out/features/palette/palettes.js');
 const { RULES } = require('../out/features/palette/rules.js');
 const { unreadable } = require('./readability.cjs');
@@ -13,7 +13,7 @@ const themes = [];
 
 function fromRules(palette) {
     const { colors, textMateRules } = derive(palette, RULES);
-    return { colors, tokenColors: textMateRules };
+    return { colors: { ...colors, ...seeThroughColors(palette.surface) }, tokenColors: textMateRules };
 }
 
 function fromBase(palette) {
@@ -25,7 +25,7 @@ function fromBase(palette) {
             settings: { foreground: palette.fixed[`heading${n}`], ...(n < 3 ? { fontStyle: 'bold' } : {}) }
         }));
     return {
-        colors: { ...base.colors, ...palette.overrides },
+        colors: { ...base.colors, ...palette.overrides, ...seeThroughColors(palette.surface) },
         tokenColors: [...base.tokenColors, ...headings],
         semanticTokenColors: base.semanticTokenColors
     };

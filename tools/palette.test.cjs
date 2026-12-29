@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 
-const { derive, buildPaletteCss, contrast } = require('../out/features/palette/derive.js');
+const { derive, buildPaletteCss, contrast, seeThroughColors } = require('../out/features/palette/derive.js');
 const { mergeManaged } = require('../out/features/palette/managed.js');
 const { PALETTES, SWATCHES } = require('../out/features/palette/palettes.js');
 const { RULES } = require('../out/features/palette/rules.js');
@@ -105,7 +105,7 @@ test('every derived theme is readable and up to date on disk', () => {
         assert.deepEqual(unreadable(palette, { colors, textMateRules }), []);
         const entry = pkg.contributes.themes.find(t => t.id === palette.name);
         const onDisk = require(path.join('..', entry.path));
-        assert.deepEqual(onDisk.colors, colors);
+        assert.deepEqual(onDisk.colors, { ...colors, ...seeThroughColors(palette.surface) });
         assert.deepEqual(onDisk.tokenColors, textMateRules);
     }
 });
@@ -139,8 +139,8 @@ const mocha = require('../themes/base/catppuccin-mocha.json');
 const dark = PALETTES[0];
 const recolorDark = own => recolorTheme(studioDark, dark, own, { ...dark, ...own }, RULES);
 
-test('Studio Dark is Mocha plus the overrides and headings, nothing else', () => {
-    assert.deepEqual(studioDark.colors, { ...mocha.colors, ...dark.overrides });
+test('Studio Dark is Mocha plus the overrides, see-through areas and headings, nothing else', () => {
+    assert.deepEqual(studioDark.colors, { ...mocha.colors, ...dark.overrides, ...seeThroughColors(dark.surface) });
     assert.deepEqual(studioDark.tokenColors.slice(0, mocha.tokenColors.length), mocha.tokenColors);
     assert.deepEqual(studioDark.semanticTokenColors, mocha.semanticTokenColors);
     const headings = studioDark.tokenColors.slice(mocha.tokenColors.length).map(r => r.settings.foreground);
@@ -210,4 +210,24 @@ test('the secondary sidebar title takes the accent only when the workspace chose
         /auxiliarybar > \.title .*color: #a8e10c/
     );
     assert.doesNotMatch(buildPaletteCss(palette, ':root[x]'), /\.title/);
+});
+
+test('areas are see-through, except the ones Claude builds its panel and popups from', () => {
+    const [onDark, onLight] = ['#282828', '#dfdfdf'].map(seeThroughColors);
+    assert.equal(onDark['editor.background'], '#1b1b1b00');
+    assert.equal(onDark['sideBar.background'], '#28282846');
+    assert.equal(onLight['editor.background'], undefined);
+    assert.equal(onLight['sideBar.background'], '#dfdfdfd9');
+    assert.equal(onLight['panel.background'], '#00000000');
+});
+
+test('a new surface keeps see-through areas see-through, and solid themes solid', () => {
+    const own = { surface: '#102040' };
+    const { colors } = recolorDark(own);
+    assert.equal(colors['sideBar.background'], '#10204046');
+    assert.equal(colors['editor.background'], undefined);
+    assert.equal(colors['panel.background'], undefined);
+    const solid = recolorTheme({ ...studioDark, colors: mocha.colors }, dark, own, { ...dark, ...own }, RULES).colors;
+    assert.equal(solid['editor.background'], '#102040');
+    assert.equal(solid['sideBar.background'].length, 7);
 });
