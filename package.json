@@ -2,15 +2,17 @@
   "name": "workbench-studio",
   "displayName": "Workbench Studio",
   "description": "VSCode design customizations: workspace-aware backgrounds, typography overrides, and more. Forked from shalldie/vscode-background.",
-  "version": "0.1.4",
+  "version": "0.5.1",
   "scripts": {
-    "vscode:prepublish": "npm run compile",
+    "vscode:prepublish": "npm run themes",
     "vscode:uninstall": "node ./out/uninstall",
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
     "lint": "eslint src",
+    "test": "npm run compile && node --test tools/palette.test.cjs",
     "package": "vsce package --out build/",
-    "prepare": "husky"
+    "prepare": "husky",
+    "themes": "npm run compile && node tools/build-themes.cjs"
   },
   "publisher": "eno",
   "author": "eno (forked from shalldie)",
@@ -24,6 +26,7 @@
   },
   "icon": "images/logo.png",
   "categories": [
+    "Themes",
     "Other"
   ],
   "activationEvents": [
@@ -37,6 +40,21 @@
   "l10n": "./l10n",
   "contributes": {
     "commands": [
+      {
+        "command": "extension.workbenchStudio.chooseWorkspaceTheme",
+        "category": "Workbench Studio",
+        "title": "%extension.workbenchStudio.command.chooseWorkspaceTheme.title%"
+      },
+      {
+        "command": "extension.workbenchStudio.chooseWorkspaceColors",
+        "category": "Workbench Studio",
+        "title": "%extension.workbenchStudio.command.chooseWorkspaceColors.title%"
+      },
+      {
+        "command": "extension.workbenchStudio.resetWorkspaceColors",
+        "category": "Workbench Studio",
+        "title": "%extension.workbenchStudio.command.resetWorkspaceColors.title%"
+      },
       {
         "command": "extension.workbenchStudio.info",
         "category": "Workbench Studio",
@@ -89,10 +107,14 @@
         },
         "workbenchStudio.css": {
           "oneOf": [
-            { "type": "string" },
+            {
+              "type": "string"
+            },
             {
               "type": "array",
-              "items": { "type": "string" }
+              "items": {
+                "type": "string"
+              }
             }
           ],
           "default": "",
@@ -100,14 +122,78 @@
         },
         "workbenchStudio.cssFiles": {
           "oneOf": [
-            { "type": "string" },
+            {
+              "type": "string"
+            },
             {
               "type": "array",
-              "items": { "type": "string" }
+              "items": {
+                "type": "string"
+              }
             }
           ],
           "default": "",
           "markdownDescription": "%extension.workbenchStudio.cssFiles.description%"
+        },
+        "workbenchStudio.palette": {
+          "type": "object",
+          "default": {},
+          "properties": {
+            "surface": {
+              "type": "string",
+              "format": "color-hex",
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "markdownDescription": "%extension.workbenchStudio.palette.surface%"
+            },
+            "accent": {
+              "type": "string",
+              "format": "color-hex",
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "markdownDescription": "%extension.workbenchStudio.palette.accent%"
+            },
+            "accent2": {
+              "type": "string",
+              "format": "color-hex",
+              "pattern": "^#[0-9a-fA-F]{6}$",
+              "markdownDescription": "%extension.workbenchStudio.palette.accent2%"
+            },
+            "opacity": {
+              "type": "object",
+              "markdownDescription": "%extension.workbenchStudio.palette.opacity%",
+              "properties": {
+                "editor": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "markdownDescription": "%extension.workbenchStudio.palette.opacity.editor%"
+                },
+                "sidebar": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "markdownDescription": "%extension.workbenchStudio.palette.opacity.sidebar%"
+                },
+                "auxiliarybar": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "markdownDescription": "%extension.workbenchStudio.palette.opacity.auxiliarybar%"
+                },
+                "terminal": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "markdownDescription": "%extension.workbenchStudio.palette.opacity.terminal%"
+                }
+              }
+            }
+          },
+          "markdownDescription": "%extension.workbenchStudio.palette.description%"
+        },
+        "workbenchStudio.paletteStamp": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "%extension.workbenchStudio.paletteStamp.description%"
         },
         "workbenchStudio.surfaceOpacity": {
           "type": "object",
@@ -184,8 +270,12 @@
               "default": [],
               "items": {
                 "oneOf": [
-                  { "type": "string" },
-                  { "type": "object" }
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "object"
+                  }
                 ]
               },
               "markdownDescription": "%extension.workbenchStudio.backgrounds.editor.images%"
@@ -220,8 +310,12 @@
               "default": [],
               "items": {
                 "oneOf": [
-                  { "type": "string" },
-                  { "type": "object" }
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "object"
+                  }
                 ]
               },
               "markdownDescription": "%extension.workbenchStudio.backgrounds.editor.images%"
@@ -524,7 +618,69 @@
           "markdownDescription": "%extension.workbenchStudio.typography.paneTitles.description%"
         }
       }
-    }
+    },
+    "themes": [
+      {
+        "id": "Studio Dark",
+        "label": "Studio Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/studio-dark.json"
+      },
+      {
+        "id": "Studio Ember",
+        "label": "Studio Ember",
+        "uiTheme": "vs-dark",
+        "path": "./themes/studio-ember.json"
+      },
+      {
+        "id": "Studio Ocean",
+        "label": "Studio Ocean",
+        "uiTheme": "vs-dark",
+        "path": "./themes/studio-ocean.json"
+      },
+      {
+        "id": "Studio Forest",
+        "label": "Studio Forest",
+        "uiTheme": "vs-dark",
+        "path": "./themes/studio-forest.json"
+      },
+      {
+        "id": "Studio Rose",
+        "label": "Studio Rose",
+        "uiTheme": "vs-dark",
+        "path": "./themes/studio-rose.json"
+      },
+      {
+        "id": "Studio Neon",
+        "label": "Studio Neon",
+        "uiTheme": "vs-dark",
+        "path": "./themes/studio-neon.json"
+      },
+      {
+        "id": "Studio Light",
+        "label": "Studio Light",
+        "uiTheme": "vs",
+        "path": "./themes/studio-light.json"
+      },
+      {
+        "id": "Studio Paper",
+        "label": "Studio Paper",
+        "uiTheme": "vs",
+        "path": "./themes/studio-paper.json"
+      },
+      {
+        "id": "Studio Sky",
+        "label": "Studio Sky",
+        "uiTheme": "vs",
+        "path": "./themes/studio-sky.json"
+      },
+      {
+        "id": "Studio Meadow",
+        "label": "Studio Meadow",
+        "uiTheme": "vs",
+        "path": "./themes/studio-meadow.json"
+      }
+    ]
   },
   "devDependencies": {
     "@ianvs/prettier-plugin-sort-imports": "^4.7.0",

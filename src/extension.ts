@@ -1,6 +1,7 @@
 import vscode, { l10n } from 'vscode';
 
 import { Studio } from './core';
+import { chooseWorkspaceColors, chooseWorkspaceTheme, resetWorkspaceColors } from './features/palette/commands';
 import { EXTENSION_ID } from './utils/constants';
 import { vsHelp } from './utils/vsHelp';
 
@@ -90,6 +91,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
                 4000
             );
         })
+    );
+
+    context.subscriptions.push(
+        vscode.commands.registerCommand('extension.workbenchStudio.chooseWorkspaceTheme', chooseWorkspaceTheme),
+        vscode.commands.registerCommand('extension.workbenchStudio.chooseWorkspaceColors', chooseWorkspaceColors),
+        vscode.commands.registerCommand('extension.workbenchStudio.resetWorkspaceColors', resetWorkspaceColors)
     );
 
     const statusbar = getStatusbar();

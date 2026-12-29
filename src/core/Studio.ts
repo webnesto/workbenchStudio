@@ -10,12 +10,16 @@ import { FullscreenPatchGenerator } from '../features/backgrounds/fullscreen';
 import { PanelPatchGenerator } from '../features/backgrounds/panel';
 import { buildSectionImageRules, SECTION_META } from '../features/backgrounds/section-loader';
 import { SidebarPatchGenerator } from '../features/backgrounds/sidebar';
+import { PaletteSync } from '../features/palette';
+import { effectivePalette } from '../features/palette/active';
+import { buildPaletteCss, IPalette } from '../features/palette/derive';
 import {
     BACKGROUNDS_KEY,
     CONFIG_NAMESPACE,
     CUSTOM_CSS_FILES_KEY,
     CUSTOM_CSS_KEY,
     ENCODING,
+    PALETTE_KEY,
     STATE_CSS_PATH,
     STATE_JSON_PATH,
     SURFACE_OPACITY_KEY,
@@ -28,6 +32,18 @@ import { vsHelp } from '../utils/vsHelp';
 import { CssFile } from './CssFile';
 import { EFilePatchType, JsPatchFile } from './PatchFile';
 import { PatchGenerator, TPatchGeneratorConfig } from './PatchGenerator';
+
+/** Settings the renderer reads from the state file or the patch, so a change needs both rewritten. */
+const RENDERER_KEYS = [
+    'enabled',
+    'livePreview',
+    'css',
+    'cssFiles',
+    SURFACE_OPACITY_KEY,
+    BACKGROUNDS_KEY,
+    TYPOGRAPHY_KEY,
+    PALETTE_KEY
+];
 
 export class Studio implements Disposable {
     // #region fields 字段
@@ -94,6 +110,9 @@ export class Studio implements Disposable {
      * Hardcoded duration on purpose: a configurable timeout is itself a footgun.
      */
     private livePreviewIdleTimer?: ReturnType<typeof setTimeout>;
+
+    /** Writes palette-derived colors into this workspace's own settings. */
+    private readonly paletteSync = new PaletteSync();
     private static readonly LIVE_PREVIEW_IDLE_MS = 15 * 60 * 1000;
 
     // #endregion
@@ -184,6 +203,7 @@ export class Studio implements Disposable {
         const items: Array<vscode.QuickPickItem & { name: string }> = [
             { name: 'welcome', label: 'Welcome', description: 'Overview and quickstart' },
             { name: 'backgrounds', label: 'Backgrounds', description: 'All 5 sections, per-image overrides, recipes' },
+            { name: 'palette', label: 'Palette', description: 'Three core colors, derived rules, area opacity' },
             { name: 'typography', label: 'Typography', description: 'Explorer / tabs / pane title fonts' },
             { name: 'css', label: 'Custom CSS', description: 'Raw CSS injection escape hatch' },
             { name: 'defaults', label: 'Defaults', description: "What's auto-applied and how to override" },
@@ -226,6 +246,17 @@ export class Studio implements Disposable {
         const enabled = this.config.get<boolean>('enabled', true);
 
         if (!enabled) {
+            // The patch is shared by every window, so one workspace's
+            // `enabled: false` must not offer to remove it for all of them.
+            if (this.config.inspect<boolean>('enabled')?.globalValue !== false) {
+                if (hasInstalled) {
+                    vsHelp.reload({
+                        message: l10n.t('Configuration has been changed, reload to apply.'),
+                        btnReload: l10n.t('Reload')
+                    });
+                }
+                return;
+            }
             if (hasInstalled) {
                 vsHelp.reload({
                     message: l10n.t('Workbench Studio will be disabled.'),
@@ -530,6 +561,8 @@ export class Studio implements Disposable {
 
             const customCss = [inlineCss, fileCss].filter(s => s && s.length).join('\n');
 
+            const palette = effectivePalette(cfg.get<IPalette>(PALETTE_KEY));
+
             const key = this.getWorkspaceKey();
             state.workspaces[key] = {
                 fullscreen: { ...fullscreenGen.config },
@@ -537,7 +570,8 @@ export class Studio implements Disposable {
                 sidebar: { ...sidebarGen.config, surfaceOpacity: surfaceOpacity.sidebar },
                 panel: { ...panelGen.config, surfaceOpacity: surfaceOpacity.panel },
                 auxiliarybar: { ...auxiliarybarGen.config, surfaceOpacity: surfaceOpacity.auxiliarybar },
-                css: customCss
+                css: customCss,
+                palette
             };
             // Top-level live-preview flag. Loaders read this once at boot and,
             // when true, set up polling so settings changes apply without a
@@ -576,6 +610,16 @@ export class Studio implements Disposable {
                 if (!slice) continue;
                 const wsSel = `:root[data-wbs-ws="${wsAttrHash(wsKey)}"]`;
 
+                // Palette — variables + per-area tint, all static CSS. A bad
+                // color in one workspace must not block the others' state.
+                if (slice.palette) {
+                    try {
+                        sectionRulesCss += buildPaletteCss(slice.palette, wsSel) + '\n';
+                    } catch (ex) {
+                        console.error('workbench-studio: invalid palette for', wsKey, ex);
+                    }
+                }
+
                 // Editor — per-split-distinct, element-tagged (see editor.ts).
                 const ed = slice.editor;
                 if (ed && Array.isArray(ed.images) && ed.images.length) {
@@ -595,6 +639,7 @@ export class Studio implements Disposable {
                 // keeping only the per-section knobs the loaders still read.
                 const tslice = transport.workspaces?.[wsKey];
                 if (tslice) {
+                    delete tslice.palette;
                     if (tslice.editor) {
                         const e = tslice.editor;
                         tslice.editor = {
@@ -744,6 +789,9 @@ export class Studio implements Disposable {
         // Seed the per-workspace state file so the patched workbench JS has data to read.
         await this.writeWorkspaceState();
 
+        // Catches palette/rule changes that synced in while this workspace was closed.
+        this.paletteSync.sync();
+
         const patchType = await this.jsFile.getPatchType(); // 「js文件」目前状态
 
         // 如果「开启」状态，文件不是「latest」，则进行「提示更新」
@@ -780,8 +828,25 @@ export class Studio implements Disposable {
 
         this.disposables.push(
             vscode.workspace.onDidChangeConfiguration(async ex => {
+                // The tint and CSS variables follow the theme's palette.
+                if (ex.affectsConfiguration('workbench.colorTheme')) {
+                    await this.paletteSync.sync();
+                    await this.writeWorkspaceState();
+                    if (!this.config.get<boolean>('livePreview', false)) this.onConfigChange();
+                    return;
+                }
+
                 const hasChanged = ex.affectsConfiguration(CONFIG_NAMESPACE);
                 if (!hasChanged) {
+                    return;
+                }
+
+                const affects = (key: string) => ex.affectsConfiguration(`${CONFIG_NAMESPACE}.${key}`);
+                if (affects(PALETTE_KEY)) {
+                    this.paletteSync.sync();
+                }
+                // Our own paletteStamp write: nothing for the renderer to pick up.
+                if (!RENDERER_KEYS.some(affects)) {
                     return;
                 }
 

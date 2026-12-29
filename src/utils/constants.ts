@@ -17,6 +17,10 @@ export const TYPOGRAPHY_KEY = 'typography';
 /** Subkey under CONFIG_NAMESPACE for the surface-opacity (theme transparency) feature. */
 export const SURFACE_OPACITY_KEY = 'surfaceOpacity';
 
+/** Subkeys under CONFIG_NAMESPACE for the palette feature. */
+export const PALETTE_KEY = 'palette';
+export const PALETTE_STAMP_KEY = 'paletteStamp';
+
 /** Subkey under CONFIG_NAMESPACE for the raw CSS injection feature. */
 export const CUSTOM_CSS_KEY = 'css';
 

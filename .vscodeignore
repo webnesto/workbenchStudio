@@ -23,3 +23,6 @@ tools/**
 *.eno-project
 logo.af
 logo.af~lock~
+
+# Build input; the generated themes ship, with the base theme's license
+themes/base/*.json

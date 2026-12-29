@@ -1,3 +1,37 @@
+## v0.5.1 (2026/12/28)
+
+- feat: a workspace's second accent colors the status bar, activity bar, panel tabs, breadcrumbs and section headers, on any theme
+- feat: a workspace's accent colors the secondary sidebar's title
+
+## v0.5.0 (2026/12/28)
+
+- fix: Studio Dark is now Catppuccin Mocha itself plus the hand-picked strips and headings, not an approximation
+- fix: workspace colors swap the active theme's own accent, on any theme, instead of repainting the whole workspace
+
+## v0.4.0 (2026/12/28)
+
+- feat: commands to choose a theme or colors for the current workspace, and to reset them
+- feat: eight more themes (Ember, Ocean, Forest, Rose, Neon, Paper, Sky, Meadow)
+- fix: Studio Dark uses the Catppuccin Mocha code hues and the original markdown heading colors
+
+## v0.3.0 (2026/12/28)
+
+- feat: Studio Dark and Studio Light themes, generated from three colors each, code colors included
+- feat: generating themes fails if any text falls below 4.5:1 contrast
+- feat: `workbenchStudio.palette` fills missing colors from the active theme, and a workspace stores only what differs from it
+- breaking: `workbenchStudio.paletteRules` is gone; the rules are part of the extension
+
+## v0.2.1 (2026/12/28)
+
+- feat: palette colors apply in workspaces where `workbenchStudio.enabled` is `false`
+- feat: `shade` palette color, so recessed strips stay readable on light surfaces
+- fix: a workspace-level `enabled: false` no longer prompts to remove the patch from every window
+
+## v0.2.0 (2026/12/28)
+
+- feat: `workbenchStudio.palette`: three core colors per workspace, with every other color derived through `workbenchStudio.paletteRules`
+- feat: per-area background tint in `palette.opacity` (editor, sidebar, auxiliarybar, terminal)
+
 ## v2.0.10 (2026/02/03)
 
 - feat: Add 「Preview Patch」 command (#581) by @shalldie in [#583](https://github.com/shalldie/vscode-background/pull/583)
